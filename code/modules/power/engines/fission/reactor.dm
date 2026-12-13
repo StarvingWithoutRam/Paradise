@@ -14,11 +14,16 @@
 
 #define REACTOR_LIGHT_COLOR "#569fff"
 
+/// Factor to change effective processing speed of reactor.
+///
+/// 0.66 as reactor was moved from processing at SSmachinery (2.0 wait) to SSair (1.5 wait)
+#define REACTOR_SPEED_FACTOR 0.66666
+
 #define TOTAL_CONTROL_RODS 5 //! The max number of control rods.
 
 #define MIN_CHAMBERS_TO_OVERLOAD 20 //! The amount of connected chambers required before the overload is valid
 
-#define MELTDOWN_EVENT_MODIFIER 0.5 //! Multiplies the commonality of dangerous events.
+#define MELTDOWN_EVENT_MODIFIER (0.5 * REACTOR_SPEED_FACTOR) //! Multiplies the commonality of dangerous events.
 
 #define HEAT_CAP 50000 //! The highest temp before we artificially cap it.
 #define AVERAGE_HEAT_THRESHOLD 50 //! The threshold the average heat-per-rod must exceed to generate coefficient.
@@ -26,7 +31,7 @@
 #define TOTAL_HEAT_THRESHOLD 600 //! The temp (in K) needed to begin generating coefficient.
 #define HEAT_CONVERSION_RATIO 400 //! How much heat over the threshold = an extra coefficient point.
 #define REACTIVITY_COEFFICIENT_CAP 40 //! The highest that reactivity coefficient can be.
-#define HYDROGEN_MAX_OUTPUT 30 //! The maximum amount of mols the reactor can generate, before reactivity multipliers.
+#define HYDROGEN_MAX_OUTPUT (30 * REACTOR_SPEED_FACTOR) //! The maximum amount of mols the reactor can generate, before reactivity multipliers.
 
 // If integrity percent remaining is less than these values, the monitor sets off the relevant alarm.
 #define NGCR_MELTDOWN_PERCENT 5
@@ -41,13 +46,13 @@
 #define NGCR_COUNTDOWN_TIME 30 SECONDS //! How long the meltdown countdown lasts
 #define WARNING_DELAY 40 //! Time in deciseconds between warnings
 
-#define HEAT_DAMAGE_RATE 500//! The rate at which damage increases due to heat.
+#define HEAT_DAMAGE_RATE (500 * REACTOR_SPEED_FACTOR) //! The rate at which damage increases due to heat.
 #define MOL_MINIMUM 30 //! The amount of mols of gas needed before it begins to take damage while operational
-#define PRESSURE_DAMAGE 2 //! The minimum damage caused by overpresurization.
-#define DAMAGE_MINIMUM 0.002 //! The minimum amount of damage done when taking any damage
-#define DAMAGE_MAXIMUM 8 //! The highest amount of damage done when taking damage
-#define MOL_DAMAGE_MULTIPLIER 1 //! An adjuster for damage balance from no gas
-#define HEAT_DAMAGE_MULTIPLIER 1 //! An adjuster for damage balance from high heat
+#define PRESSURE_DAMAGE (2 * REACTOR_SPEED_FACTOR) //! The minimum damage caused by overpresurization.
+#define DAMAGE_MINIMUM (0.002 * REACTOR_SPEED_FACTOR) //! The minimum amount of damage done when taking any damage
+#define DAMAGE_MAXIMUM (8 * REACTOR_SPEED_FACTOR) //! The highest amount of damage done when taking damage
+#define MOL_DAMAGE_MULTIPLIER (1 * REACTOR_SPEED_FACTOR) //! An adjuster for damage balance from no gas
+#define HEAT_DAMAGE_MULTIPLIER (1 * REACTOR_SPEED_FACTOR) //! An adjuster for damage balance from high heat
 #define EXPLOSION_MODIFIER 1.5 //! Adjusts the size of the engine explosion
 
 #define MOLE_BONUS_THRESHOLD 300 //! The minimum number of moles needed to begin accruing multiplier.
@@ -781,6 +786,7 @@
 		return
 
 	air_contents.react()
+	process_core()
 
 	if(!venting)
 		return
@@ -841,13 +847,15 @@
 		reactor.air_contents.merge(removed)
 
 // MARK: Main Process
-/obj/machinery/atmospherics/fission_reactor/process()
+/obj/machinery/atmospherics/fission_reactor/proc/process_core()
+	set waitfor = FALSE
+
 	if(!isturf(loc)) // We're either in a crate or something's FUCKED.
 		return
 
 	if(stat & BROKEN)
 		var/rad_type = pick(GAMMA_RAD, ALPHA_RAD, BETA_RAD)
-		radiation_pulse(src, 2000, rad_type)
+		radiation_pulse(src, 2000 * REACTOR_SPEED_FACTOR, rad_type)
 		return
 
 	// We should always be trying to record data even if offline/frozen, but not if broken.
@@ -1005,7 +1013,7 @@
 
 
 	final_heat *= (reactivity_multiplier * 2) * gas_heat_mod * event_heat_multiplier * HEAT_MODIFIER // Proportionally affects heat more.
-	final_power = (final_power * reactivity_multiplier) + event_power_additive
+	final_power = (final_power * reactivity_multiplier * REACTOR_SPEED_FACTOR) + event_power_additive * REACTOR_SPEED_FACTOR
 
 	final_power = max(final_power, 0) // No negative numbers
 
@@ -1575,6 +1583,8 @@
 #undef REACTOR_DECOUPLE_WELDER
 
 #undef REACTOR_LIGHT_COLOR
+
+#undef REACTOR_SPEED_FACTOR
 
 #undef TOTAL_CONTROL_RODS
 
